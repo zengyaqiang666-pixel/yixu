@@ -44,7 +44,8 @@ function render(a = {}, p = {}, look = {}, options = {}) {
   const vneck = /V\s*领/i.test(top) || shirt;
   const boot = /靴/.test(name('shoes'));
   const sneaker = /运动|跑鞋|球鞋|板鞋|帆布/.test(name('shoes'));
-  const skin = skins[a.skin] || ({light:skins.light, deep:skins.deep}[p.depth] || skins.medium);
+  const sampledSkin = portrait && /^#[0-9a-f]{6}$/i.test(a.portraitSkin) ? a.portraitSkin : '';
+  const skin = sampledSkin || skins[a.skin] || ({light:skins.light, deep:skins.deep}[p.depth] || skins.medium);
   const hair = hairs[a.hairColor] || hairs.brown;
   const metal = /银/.test(name('earring')+name('necklace')) ? '#bdc5ca' : '#ba985d';
   const left = 160-g.shoulder/2, right = 160+g.shoulder/2;
@@ -66,7 +67,7 @@ function render(a = {}, p = {}, look = {}, options = {}) {
   };
   const fabric = (key, hex) => paint(key, hex, [[0,0,.24],[.23,255,.12],[.54,255,.03],[.77,0,.12],[1,0,.32]]);
   const skinTone = paint('skin', skin, [[0,0,.17],[.27,255,.16],[.53,255,.07],[.82,0,.09],[1,0,.22]]);
-  const neckTone = paint('neck', skin, [[0,0,.34],[.36,0,.14],[1,255,.12]], 'x2=".18" y2="1"');
+  const neckTone = paint('neck', skin, portrait ? [[0,0,.16],[.46,0,.06],[1,255,.09]] : [[0,0,.34],[.36,0,.14],[1,255,.12]], 'x2=".18" y2="1"');
   const hairTone = paint('hair', hair, [[0,0,.45],[.27,255,.12],[.43,255,.19],[.66,0,.18],[1,0,.48]]);
   const topTone = fabric('top', colorFor('top', palette[0]));
   const bottomTone = fabric('bottom', colorFor('bottom', palette[1]));
@@ -114,10 +115,17 @@ function render(a = {}, p = {}, look = {}, options = {}) {
   } else {
     const lowerWidth = wide ? 24 : /紧身|修身|打底裤/.test(bottom) ? 13 : 18;
     const hemL = ankleL-lowerWidth, hemR = ankleR+lowerWidth;
-    const innerL = ankleL+lowerWidth-3, innerR = ankleR-lowerWidth+3;
-    add(path(`M${waistL} 245Q160 251 ${waistR} 245C${hipR-1} 269 ${hipR+2} 304 ${hipR+1} 328Q${hipR+1} 389 ${hemR} ${hem}Q${ankleR} ${hem+4} ${innerR} ${hem}Q${ankleR-15} 414 161 327Q${ankleL+13} 430 ${innerL} ${hem}Q${ankleL} ${hem+4} ${hemL} ${hem}Q${hipL-4} 383 ${hipL-2} 322C${hipL-1} 291 ${waistL-4} 270 ${waistL} 245Z`, bottomTone, 'data-garment="bottom-pants"'));
+    const innerL = shorts ? 165-8 : ankleL+lowerWidth-3;
+    const innerR = shorts ? 165+4 : ankleR-lowerWidth+3;
+    const innerCurve = shorts ? hem-34 : 414;
+    const outerCurve = shorts ? hem-28 : 389;
+    add(path(`M${waistL} 245Q160 251 ${waistR} 245C${hipR-1} 269 ${hipR+2} 304 ${hipR+1} 328Q${hipR+1} ${outerCurve} ${hemR} ${hem}Q${ankleR} ${hem+4} ${innerR} ${hem}Q${ankleR-15} ${innerCurve} 161 327Q${ankleL+13} ${innerCurve+8} ${innerL} ${hem}Q${ankleL} ${hem+4} ${hemL} ${hem}Q${hipL-4} ${outerCurve-5} ${hipL-2} 322C${hipL-1} 291 ${waistL-4} 270 ${waistL} 245Z`, bottomTone, 'data-garment="bottom-pants"'));
     add(shadow(`M160 253q-3 28 5 49m${waistL-160} -35q3 20-11 28m${g.waist-4} -29q-4 18 10 24`,.26,1.2));
-    add(light(`M${hipL+14} 320Q${ankleL-7} 408 ${ankleL-6} ${hem-8}M${hipR-23} 321Q${ankleR-5} 419 ${ankleR-8} ${hem-9}`,.17,1.8));
+    add(light(`M${hipL+14} 320Q${ankleL-7} ${shorts?355:408} ${ankleL-6} ${hem-8}M${hipR-23} 321Q${ankleR-5} ${shorts?360:419} ${ankleR-8} ${hem-9}`,.17,1.8));
+    if(shorts){
+      add(light(`M${hemL+2} ${hem-4}Q${ankleL} ${hem-1} ${innerL-2} ${hem-4}M${innerR+2} ${hem-4}Q${ankleR} ${hem-1} ${hemR-2} ${hem-4}`,.38));
+      add(shadow(`M${waistL+6} 265q2 25 21 26M${waistR-7} 265q-3 25-22 26`,.33,1));
+    }
   }
   for (const [shoulder, wrist, sign] of [[left, armL,-1],[right,armR,1]]) {
     add(path(`M${shoulder} 159Q${shoulder+sign*9} 166 ${shoulder+sign*12} 199C${shoulder+sign*16} 228 ${wrist-sign*5} 252 ${wrist} 291L${wrist+sign*3} 310Q${wrist+sign*7} 325 ${wrist+sign*1} 339Q${wrist-sign*5} 343 ${wrist-sign*8} 334L${wrist-sign*10} 315Q${wrist-sign*6} 307 ${wrist-sign*9} 284L${shoulder-sign*5} 194Z`, skinTone));
@@ -190,8 +198,11 @@ function render(a = {}, p = {}, look = {}, options = {}) {
   if (by('ring')&&!by('gloves')) add(`<ellipse data-accessory="ring" cx="${armR-2}" cy="326" rx="2.7" ry="1.1" fill="none" stroke="${metal}" stroke-width="1.2"/>`);
 
   if (portrait) {
-    defs.push(`<clipPath id="${uid}-photo-face"><path d="M134 82C132 63 144 48 157 48C173 45 186 55 189 71Q191 80 189 89L189 100Q185 109 180 110Q176 127 161 131Q147 128 141 111Q134 106 134 95Z"/></clipPath>`);
-    add(`<image data-avatar-detail="portrait" data-photo-avatar="true" x="126" y="46" width="68" height="86" href="${portrait}" clip-path="url(#${uid}-photo-face)"/>`);
+    defs.push(`<filter id="${uid}-photo-edge" x="-.08" y="-.08" width="1.16" height="1.16"><feGaussianBlur stdDeviation=".65"/></filter>
+      <mask id="${uid}-photo-face" maskUnits="userSpaceOnUse" x="125" y="45" width="70" height="89">
+        <path d="M134 82C132 63 144 48 157 48C173 45 186 55 189 71Q191 80 189 89L189 100Q185 109 180 110Q176 127 161 131Q147 128 141 111Q134 106 134 95Z" fill="white" filter="url(#${uid}-photo-edge)"/>
+      </mask>`);
+    add(`<image data-avatar-detail="portrait" data-photo-avatar="true" x="126" y="46" width="68" height="86" href="${portrait}" mask="url(#${uid}-photo-face)"/>`);
   } else {
     add(`<g data-avatar-detail="portrait">
       <ellipse cx="${160-faceHalf}" cy="100" rx="3.6" ry="7.1" fill="${neckTone}"/><ellipse cx="${160+faceHalf}" cy="100" rx="3.6" ry="7.1" fill="${neckTone}"/>
@@ -263,7 +274,7 @@ const portraitAdjustments = portraitControls.querySelector('#portrait-adjustment
 const portraitX = portraitControls.querySelector('#portrait-x');
 const portraitY = portraitControls.querySelector('#portrait-y');
 const portraitSize = portraitControls.querySelector('#portrait-size');
-let portraitSource = null, portraitDraft = '', portraitEpoch = 0;
+let portraitSource = null, portraitDraft = '', portraitSkinDraft = '', portraitEpoch = 0;
 function showPortraitStatus(message) {
   portraitStatus.textContent = message;
   portraitRemove.hidden = !portraitDraft;
@@ -272,11 +283,25 @@ function showPortraitStatus(message) {
   else portraitPreview.removeAttribute('src');
   portraitAdjustments.hidden = !portraitSource;
 }
+function samplePortraitSkin(source) {
+  const canvas=document.createElement('canvas');
+  canvas.width=34;
+  canvas.height=43;
+  const context=canvas.getContext('2d',{willReadFrequently:true});
+  context.drawImage(source,0,0,34,43);
+  const samples=[[14,15],[19,15],[12,26],[21,26],[14,25],[19,25]];
+  const pixels=samples.map(([x,y])=>Array.from(context.getImageData(x,y,1,1).data.slice(0,3)))
+    .filter(([r,g,b])=>r>55 && r>g && g>b && r-b<100);
+  if(!pixels.length)return '';
+  const channel=(i)=>Math.round(pixels.reduce((sum,pixel)=>sum+pixel[i],0)/pixels.length);
+  return '#'+[0,1,2].map(i=>channel(i).toString(16).padStart(2,'0')).join('');
+}
 function resetPortraitEditor() {
   portraitEpoch++;
   portraitFile.value = '';
   portraitSource = null;
   portraitDraft = cleanPortrait(prefs.portrait);
+  portraitSkinDraft = prefs.portraitSkin || '';
   showPortraitStatus(portraitDraft ? '已使用浏览器中保存的照片。' : '可选择正脸照或类似示例的试衣截图。');
 }
 function updatePortraitCrop() {
@@ -291,6 +316,7 @@ function updatePortraitCrop() {
   canvas.height=258;
   canvas.getContext('2d').drawImage(portraitSource,x,y,width,height,0,0,canvas.width,canvas.height);
   portraitDraft=cleanPortrait(canvas.toDataURL('image/jpeg',.9));
+  portraitSkinDraft=samplePortraitSkin(canvas);
   showPortraitStatus('已裁出脸部。可调整位置与取景范围，再保存虚拟人。');
   liveEditor();
 }
@@ -327,6 +353,7 @@ for (const input of [portraitX,portraitY,portraitSize]) input.addEventListener('
 portraitRemove.onclick=()=>{
   portraitEpoch++;
   portraitDraft='';
+  portraitSkinDraft='';
   portraitSource=null;
   portraitFile.value='';
   showPortraitStatus('已移除参考照片。保存后使用手动外观。');
@@ -336,15 +363,16 @@ dialog.addEventListener('close',()=>{
   portraitEpoch++;
   portraitSource=null;
   portraitDraft='';
+  portraitSkinDraft='';
 });
 
-function draft(){return {...defaults,...Object.fromEntries(new FormData(form)),portrait:portraitDraft};}
+function draft(){return {...defaults,...Object.fromEntries(new FormData(form)),portrait:portraitDraft,portraitSkin:portraitSkinDraft};}
 function liveEditor(){const {profile,current}=window.Yixu.context();dialog.querySelector('#avatar-editor-preview').innerHTML=render(draft(),profile,current,{id:'editor',labels:false});}
 function openEditor(){form.reset();resetPortraitEditor();for(const[k,v]of Object.entries(prefs)){const field=form.elements.namedItem(k);if(field)field.value=v;}liveEditor();dialog.showModal();}
 form.addEventListener('input',liveEditor);form.addEventListener('change',liveEditor);dialog.querySelector('#avatar-close').onclick=()=>dialog.close();form.onsubmit=e=>{e.preventDefault();prefs={...draft(),created:true};try{localStorage.setItem('yixu-avatar',JSON.stringify(prefs));window.Yixu.toast('虚拟人已保存在本机，搭配预览已更新');}catch{window.Yixu.toast('暂时无法保存，本次页面可预览');}dialog.close();show();};
 dialog.querySelector('#avatar-delete').onclick=()=>{if(!confirm('删除这台浏览器中的虚拟人外观设置？'))return;try{localStorage.removeItem('yixu-avatar');}catch{}prefs={...defaults};dialog.close();update();window.Yixu.toast('已删除本机虚拟人设置');};
 async function exportImage(look){const {profile,current}=window.Yixu.context(),svg=render(prefs,profile,look?.items?look:current,{id:'export'}),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));try{const img=new Image();img.src=url;await img.decode();const canvas=document.createElement('canvas');canvas.width=640;canvas.height=1250;canvas.getContext('2d').drawImage(img,0,0,640,1250);const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));if(!blob)throw Error();const link=URL.createObjectURL(blob),a=document.createElement('a');a.href=link;a.download='衣序-我的搭配插画预览.png';a.click();setTimeout(()=>URL.revokeObjectURL(link),1000);}catch{window.Yixu.toast('暂时无法导出图片，请稍后重试');}finally{URL.revokeObjectURL(url);}}
-window.addEventListener('yixu:look',update);window.addEventListener('yixu:data-cleared',()=>{prefs={...defaults};update();});window.Yixu.exportAvatarLook=exportImage;window.Yixu.previewAvatarForLook=look=>render(prefs,window.Yixu.context().profile,look,{id:'tryon',labels:false});window.Yixu.openAvatar=()=>{window.Yixu.navigate('today');show();openEditor();};window.Yixu.showAvatar=()=>{window.Yixu.navigate('today');show();};update();
+window.addEventListener('yixu:look',update);window.addEventListener('yixu:data-cleared',()=>{prefs={...defaults};update();});window.Yixu.hasCustomAvatar=()=>!!prefs.created;window.Yixu.exportAvatarLook=exportImage;window.Yixu.previewAvatarForLook=look=>render(prefs,window.Yixu.context().profile,look,{id:'tryon',labels:false});window.Yixu.openAvatar=()=>{window.Yixu.navigate('today');show();openEditor();};window.Yixu.showAvatar=()=>{window.Yixu.navigate('today');show();};update();
 async function importLinkedPortrait() {
   const key = new URLSearchParams(location.hash.slice(1)).get('portrait');
   if (!key) return;
@@ -364,7 +392,7 @@ async function importLinkedPortrait() {
     Yixu.toast('参考照片读取失败，请在虚拟人设置里选择照片。');
     return;
   }
-  prefs = {...prefs, portrait, created:true};
+  prefs = {...prefs, portrait, portraitSkin:samplePortraitSkin(image), created:true};
   let persisted = false;
   try {
     localStorage.setItem('yixu-avatar', JSON.stringify(prefs));
@@ -372,8 +400,21 @@ async function importLinkedPortrait() {
   } catch {}
   update();
   Yixu.navigate('closet');
-  window.TryOnUI?.open();
+  window.TryOnUI?.open({preferPersonal:true});
   Yixu.toast(persisted ? '已设为当前浏览器的试穿虚拟人' : '已应用这张参考照片，可在本页试穿');
 }
 document.addEventListener('DOMContentLoaded', importLinkedPortrait, {once:true});
+async function updateSavedPortraitSkin() {
+  const portrait=cleanPortrait(prefs.portrait);
+  if(!portrait || prefs.portraitSkin)return;
+  const image=new Image();
+  image.src=portrait;
+  try{await image.decode();}catch{return;}
+  if(prefs.portrait!==portrait)return;
+  prefs={...prefs,portraitSkin:samplePortraitSkin(image)};
+  try{localStorage.setItem('yixu-avatar',JSON.stringify(prefs));}catch{}
+  update();
+}
+document.addEventListener('DOMContentLoaded',updateSavedPortraitSkin,{once:true});
+
 })();
