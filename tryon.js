@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let selected=[],version=0;const urls=new Set();
 let showStarter=true;
 let preferStudioPhoto=null;
-const starterImage='assets/basic-fitting-model.jpg';
+const starterImage=AvatarModel.studioImage;
 const dialog=document.createElement('dialog');dialog.id='tryon-dialog';dialog.innerHTML=`<div class="dialog-top"><div><span class="eyebrow">YOUR LITTLE FITTING ROOM</span><h2>把衣橱里的喜欢，穿到虚拟人上</h2></div><button id="tryon-close" class="close-button" aria-label="关闭试衣间">×</button></div><p class="dialog-intro">选择衣橱单品，即可在虚拟人上预览整套搭配。</p><div class="tryon-layout"><div id="tryon-avatar" class="tryon-avatar"></div><div><strong class="tryon-small-title">试衣清单 · 最多4件</strong><p class="help">同一类别只保留一件，其余位置沿用当前搭配作参考。衣服厚度与尺码仍需实际确认。</p><div id="tryon-selection" class="tryon-selection"></div><p id="tryon-status" class="help" role="status"></p><button type="button" class="text-button" id="tryon-look-mode">换成今日搭配</button><button type="button" class="text-button" id="tryon-model-mode" hidden>看全身示例</button><div class="tryon-buttons"><button id="tryon-choose" class="secondary">回衣橱选衣物 ↗</button><button id="tryon-export" class="primary">下载试穿图 ↓</button></div><p class="help">预览按衣物款式和颜色绘制，适合查看搭配效果。实际面料和合身度以试穿为准。</p><button id="tryon-edit-avatar" class="text-button">调整虚拟人 / 选参考照片 ↗</button></div></div>`;document.body.append(dialog);
 const virtual=document.createElement('dialog');virtual.id='virtual-garment-dialog';virtual.innerHTML='<div class="dialog-top"><div><span class="eyebrow">YOUR VIRTUAL PIECE</span><h2 id="virtual-garment-title"></h2></div><button class="close-button" id="virtual-garment-close" aria-label="关闭虚拟单品">×</button></div><div id="virtual-garment-view"></div><p class="help">根据衣物款式和颜色绘制搭配示意。</p><button id="virtual-garment-use" class="primary wide">加入试衣间 ✧</button>';document.body.append(virtual);
 function clearUrls(){for(const u of urls)URL.revokeObjectURL(u);urls.clear();}
@@ -10,11 +10,7 @@ function items(){const closet=Yixu.wardrobe.get();selected=selected.filter(id=>c
 function previewLook(list) {
   const current=Yixu.context().current;
   if(list.length || !showStarter)return GarmentModel.look(current,list);
-  return {...current, band:'warm', palette:[['柔白','#eee7df'],['牛仔蓝','#8198b7'],['灰','#766e79']], makeup:{enabled:false}, items:[
-    {category:'top',name:'白色圆领短袖T恤'},
-    {category:'bottom',name:'蓝色牛仔短裤'},
-    {category:'shoes',name:'米白帆布鞋'}
-  ]};
+  return {...current,...AvatarModel.starterLook()};
 }
 function useStudioPhoto(list) {
   return !list.length && showStarter && (preferStudioPhoto ?? !Yixu.hasCustomAvatar());
