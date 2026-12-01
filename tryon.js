@@ -31,32 +31,8 @@ function showPreview(list) {
 }
 async function exportPreview() {
   const list=items();
-  if(!useStudioPhoto(list))return Yixu.exportAvatarLook(previewLook(list));
-  const image=new Image();
-  image.src=starterImage;
-  let url;
-  try{
-    await image.decode();
-    const canvas=document.createElement('canvas');
-    canvas.width=640;
-    canvas.height=1250;
-    const context=canvas.getContext('2d');
-    const scale=Math.max(canvas.width/image.width,canvas.height/image.height);
-    const w=image.width*scale,h=image.height*scale;
-    context.drawImage(image,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
-    const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-    if(!png)throw Error('无法导出');
-    url=URL.createObjectURL(png);
-    const link=document.createElement('a');
-    link.href=url;
-    link.download='衣序-白短袖与牛仔短裤.png';
-    link.click();
-    return true;
-  }catch{
-    return Yixu.exportAvatarLook(previewLook(list));
-  }finally{
-    if(url)setTimeout(()=>URL.revokeObjectURL(url),1000);
-  }
+  if(useStudioPhoto(list)&&await AvatarModel.exportStudioPicture())return true;
+  return Yixu.exportAvatarLook(previewLook(list));
 }
 function render(){const list=items(),token=++version;clearUrls();$('#tryon-look-mode').hidden=!!list.length;$('#tryon-look-mode').textContent=showStarter?'换成今日搭配':'换回初始穿搭';$('#tryon-model-mode').hidden=!!list.length||!showStarter||!Yixu.hasCustomAvatar();$('#tryon-model-mode').textContent=useStudioPhoto(list)?'用我的虚拟人':'看全身示例';showPreview(list);$('#tryon-selection').innerHTML=list.length?list.map(x=>`<article data-tryon-item="${esc(x.id)}"><div class="tryon-thumb">${GarmentModel.render(x)}</div><div><strong>${esc(x.name)}</strong><small>${x.photoId?'已附衣物照片':'可用插画试穿'}</small></div><button data-tryon-remove="${esc(x.id)}" aria-label="移除${esc(x.name)}">×</button></article>`).join(''):'<div class="tryon-empty">从衣橱点击「加入试衣间」，挑选想试的单品。</div>';for(const x of list)if(x.photoId)WardrobeUI.getPhoto(x.photoId).then(blob=>{if(token!==version||!blob)return;const node=[...$('#tryon-selection').querySelectorAll('[data-tryon-item]')].find(n=>n.dataset.tryonItem===x.id)?.querySelector('.tryon-thumb');if(!node)return;const url=URL.createObjectURL(blob);urls.add(url);const img=new Image();img.src=url;img.alt=x.name+'的本机衣物照片';node.replaceChildren(img);}).catch(()=>{});$('#tryon-status').textContent=list.length?'已选择'+list.length+'件衣物。':(showStarter?'初始穿搭 · 白短袖与牛仔短裤':'当前展示今日搭配。');$('#tryon-selection').querySelectorAll('[data-tryon-remove]').forEach(b=>b.onclick=()=>{selected=selected.filter(id=>id!==b.dataset.tryonRemove);render();});}
 function open(options){if(options?.preferPersonal)preferStudioPhoto=false;

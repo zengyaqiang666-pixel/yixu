@@ -248,12 +248,67 @@ function starterLook() {
     {category:'shoes',name:'米白帆布鞋'}
   ]};
 }
-globalThis.AvatarModel={defaults,geometry,render,color,studioImage,starterLook};
+async function exportStudioPicture() {
+  const image=new Image();
+  image.src=studioImage;
+  let url;
+  try{
+    await image.decode();
+    const canvas=document.createElement('canvas');
+    canvas.width=640;
+    canvas.height=1250;
+    const context=canvas.getContext('2d');
+    const scale=Math.max(canvas.width/image.width,canvas.height/image.height);
+    const w=image.width*scale,h=image.height*scale;
+    context.drawImage(image,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+    const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if(!png)throw Error('无法导出');
+    url=URL.createObjectURL(png);
+    const link=document.createElement('a');
+    link.href=url;
+    link.download='衣序-白短袖与牛仔短裤.png';
+    link.click();
+    return true;
+  }catch{
+    return false;
+  }finally{
+    if(url)setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+}
+globalThis.AvatarModel={defaults,geometry,render,color,studioImage,starterLook,exportStudioPicture};
 if(typeof document==='undefined')return;
 const stage=document.querySelector('#avatar-stage'),visual=document.querySelector('.look-visual'),photo=document.querySelector('#outfit-photo'),caption=document.querySelector('#look-image-caption');
 let prefs;try{prefs={...defaults,...JSON.parse(localStorage.getItem('yixu-avatar')||'{}')};}catch{prefs={...defaults};}
 let showing=false;
-function update(){const {profile,current}=window.Yixu.context();stage.innerHTML=`<div class="avatar-canvas">${render(prefs,profile,current,{labels:false})}</div><div class="avatar-status">${cleanPortrait(prefs.portrait)?'照片参考虚拟人':prefs.created?'已创建个性化插画虚拟人':'示例插画 · 还没有你的虚拟人'}</div><div class="avatar-actions"><button id="avatar-edit">${prefs.created?'调整虚拟人':'创建我的虚拟人'} ↗</button><button id="avatar-export">下载预览 ↓</button></div>`;stage.querySelector('#avatar-edit').onclick=openEditor;stage.querySelector('#avatar-export').onclick=exportImage;if(showing)caption.innerHTML='个性化插画搭配预览<br><small>按文字绘制近似款式，不模拟真实面料与合身</small>';window.dispatchEvent(new CustomEvent('yixu:avatar-updated'));}
+let homeOutfit=false;
+function update(){
+  const {profile,current}=window.Yixu.context();
+  const showStudio=!prefs.created&&!homeOutfit;
+  const preview=showStudio
+    ? `<img class="avatar-stage-studio" src="${studioImage}" alt="默认全身模特，白色短袖、蓝色牛仔短裤">`
+    : render(prefs,profile,current,{labels:false});
+  const status=showStudio ? '默认全身模特' : cleanPortrait(prefs.portrait) ? '照片参考虚拟人' : prefs.created ? '我的虚拟人' : '推荐搭配示意';
+  stage.innerHTML=`<div class="avatar-canvas">${preview}</div>
+    <div class="avatar-status">${status}</div>
+    <div class="avatar-actions">
+      <button id="avatar-edit">${prefs.created?'调整虚拟人':'创建我的虚拟人'}</button>
+      ${!prefs.created?`<button id="avatar-outfit-mode">${showStudio?'查看本套搭配':'看默认模特'}</button>`:''}
+
+      <button id="avatar-export">下载预览 ↓</button>
+    </div>`;
+  stage.querySelector('#avatar-edit').onclick=openEditor;
+
+  const outfitMode=stage.querySelector('#avatar-outfit-mode');
+  if(outfitMode)outfitMode.onclick=()=>{homeOutfit=!homeOutfit;update();stage.querySelector('#avatar-outfit-mode')?.focus();};
+  stage.querySelector('#avatar-export').onclick=async()=>{
+    if(!showStudio){await exportImage();return;}
+    if(!await exportStudioPicture())window.Yixu.toast('暂时无法导出图片，请稍后重试');
+  };
+  if(showing)caption.innerHTML=showStudio
+    ?'默认全身模特<br><small>白短袖与牛仔短裤。点「查看本套搭配」预览右侧推荐。</small>'
+    :'穿搭预览<br><small>按款式绘制，供配色和搭配参考。</small>';
+  window.dispatchEvent(new Event('yixu:avatar-updated'));
+}
 function show(on=true){showing=on;stage.hidden=!on;photo.hidden=on;visual.classList.toggle('show-avatar',on);document.querySelector('#preview-avatar').classList.toggle('selected',on);document.querySelector('#preview-reference').classList.toggle('selected',!on);document.querySelector('#preview-avatar').setAttribute('aria-pressed',on);document.querySelector('#preview-reference').setAttribute('aria-pressed',!on);if(on)update();else caption.innerHTML='风格参考 · AI 生成<br><small>非本人试穿，单品以右侧方案为准</small>';}
 document.querySelector('#preview-avatar').onclick=()=>show();document.querySelector('#preview-reference').onclick=()=>show(false);
 const dialog=document.createElement('dialog');dialog.id='avatar-dialog';dialog.innerHTML=`<form id="avatar-form"><div class="dialog-top"><div><span class="eyebrow">YOUR PERSONAL STYLE FIGURE</span><h2>创建你的专属虚拟人</h2></div><button type="button" id="avatar-close" class="close-button" aria-label="关闭虚拟人设置">×</button></div><p class="dialog-intro">先看默认全身模特，或调整下方设置创建自己的虚拟人。外观设置保存在当前浏览器。</p><div class="avatar-editor"><div id="avatar-editor-preview"><div id="avatar-editor-image"></div><div class="avatar-editor-preview-actions"><small id="avatar-preview-caption"></small><button id="avatar-preview-toggle" type="button" class="text-button">调整我的外观</button></div></div><div class="avatar-editor-fields"><section id="portrait-controls" class="portrait-controls" aria-label="本机照片参考">
@@ -431,7 +486,7 @@ form.onsubmit=event=>{
 };
 dialog.querySelector('#avatar-delete').onclick=()=>{if(!confirm('删除这台浏览器中的虚拟人外观设置？'))return;try{localStorage.removeItem('yixu-avatar');}catch{}prefs={...defaults};dialog.close();update();window.Yixu.toast('已删除本机虚拟人设置');};
 async function exportImage(look){const {profile,current}=window.Yixu.context(),svg=render(prefs,profile,look?.items?look:current,{id:'export'}),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));try{const img=new Image();img.src=url;await img.decode();const canvas=document.createElement('canvas');canvas.width=640;canvas.height=1250;canvas.getContext('2d').drawImage(img,0,0,640,1250);const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));if(!blob)throw Error();const link=URL.createObjectURL(blob),a=document.createElement('a');a.href=link;a.download='衣序-我的搭配插画预览.png';a.click();setTimeout(()=>URL.revokeObjectURL(link),1000);}catch{window.Yixu.toast('暂时无法导出图片，请稍后重试');}finally{URL.revokeObjectURL(url);}}
-window.addEventListener('yixu:look',update);window.addEventListener('yixu:data-cleared',()=>{prefs={...defaults};update();});window.Yixu.hasCustomAvatar=()=>!!prefs.created;window.Yixu.exportAvatarLook=exportImage;window.Yixu.previewAvatarForLook=look=>render(prefs,window.Yixu.context().profile,look,{id:'tryon',labels:false});window.Yixu.openAvatar=()=>{window.Yixu.navigate('today');show();openEditor();};window.Yixu.showAvatar=()=>{window.Yixu.navigate('today');show();};update();
+window.addEventListener('yixu:look',update);window.addEventListener('yixu:data-cleared',()=>{prefs={...defaults};homeOutfit=false;update();});window.Yixu.hasCustomAvatar=()=>!!prefs.created;window.Yixu.exportAvatarLook=exportImage;window.Yixu.previewAvatarForLook=look=>render(prefs,window.Yixu.context().profile,look,{id:'tryon',labels:false});window.Yixu.openAvatar=()=>{window.Yixu.navigate('today');show();openEditor();};window.Yixu.showAvatar=()=>{window.Yixu.navigate('today');show();};update();
 async function importLinkedPortrait() {
   const key = new URLSearchParams(location.hash.slice(1)).get('portrait');
   if (!key) return;

@@ -100,3 +100,5 @@ html{scroll-padding-bottom:var(--bottom-nav-space)}
 .avatar-editor-preview-actions small{color:#6d6474;font-size:10px}
 .avatar-editor-preview-actions button{min-height:28px;font-size:11px}
 @media(max-width:600px){.avatar-editor-studio{height:360px;object-position:center}}
+
+.avatar-canvas>.avatar-stage-studio{display:block;max-width:100%;width:auto;height:100%;object-fit:contain}
