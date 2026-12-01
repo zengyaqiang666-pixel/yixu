@@ -1,0 +1,5 @@
+/* Optional cosmetic styling suggestions; never infer skin conditions or require makeup. */
+globalThis.FinishingEngine=(()=>{
+function makeup(p,o){const level=p.makeupPreference||'natural',none=level==='none',cool=p.undertone==='cool',warm=p.undertone==='warm',sweet=o.style==='sweet',party=o.occasion==='节日聚会',sport=o.style==='sport',lip=o.holiday?.id==='spring'?'柔和新春红':o.holiday?.id==='christmas'?'柔和莓果红':cool?'玫瑰豆沙':warm?'暖杏茶棕':sweet?'柔和玫瑰粉':'中性豆沙',eye=cool?'灰棕':warm?'浅暖棕':'中性棕';if(none)return {enabled:false,level,title:'素颜也很完整',summary:'你选择了不推荐彩妆，穿搭和配饰已经足够。',steps:[],lipColor:'#a65f65'};return {enabled:true,level,title:sport?'轻盈自然的可选妆容':sweet?'柔和甜美的可选妆容':party?'节日氛围的可选妆容':'和这套穿搭呼应的可选妆容',summary:'妆容不是穿搭的必选项；保留自然肤色，只参考你喜欢的部分。',steps:[['底妆','可不化底妆；想用时局部轻薄修饰，色号先贴近自然肤色。'],['眉眼',sport?'整理眉形即可；运动时按习惯减少眼妆。':eye+'轻扫眼窝，眉形顺着原有毛流；眼线按喜好省略。'],['腮红',sweet?'少量柔粉 / 杏粉轻拍，先从低饱和色开始。':'可用少量柔和玫瑰 / 杏色，与唇色保持协调。'],['唇色',(level==='expressive'?'可用清晰一点的':'可薄涂')+lip+'，把它当作小面积点缀。']],lipColor:cool?'#a86b85':warm?'#b07d6c':'#b77b88'};}
+return {makeup};
+})();
