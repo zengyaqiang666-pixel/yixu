@@ -345,4 +345,35 @@ form.addEventListener('input',liveEditor);form.addEventListener('change',liveEdi
 dialog.querySelector('#avatar-delete').onclick=()=>{if(!confirm('删除这台浏览器中的虚拟人外观设置？'))return;try{localStorage.removeItem('yixu-avatar');}catch{}prefs={...defaults};dialog.close();update();window.Yixu.toast('已删除本机虚拟人设置');};
 async function exportImage(look){const {profile,current}=window.Yixu.context(),svg=render(prefs,profile,look?.items?look:current,{id:'export'}),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));try{const img=new Image();img.src=url;await img.decode();const canvas=document.createElement('canvas');canvas.width=640;canvas.height=1250;canvas.getContext('2d').drawImage(img,0,0,640,1250);const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));if(!blob)throw Error();const link=URL.createObjectURL(blob),a=document.createElement('a');a.href=link;a.download='衣序-我的搭配插画预览.png';a.click();setTimeout(()=>URL.revokeObjectURL(link),1000);}catch{window.Yixu.toast('暂时无法导出图片，请稍后重试');}finally{URL.revokeObjectURL(url);}}
 window.addEventListener('yixu:look',update);window.addEventListener('yixu:data-cleared',()=>{prefs={...defaults};update();});window.Yixu.exportAvatarLook=exportImage;window.Yixu.previewAvatarForLook=look=>render(prefs,window.Yixu.context().profile,look,{id:'tryon',labels:false});window.Yixu.openAvatar=()=>{window.Yixu.navigate('today');show();openEditor();};window.Yixu.showAvatar=()=>{window.Yixu.navigate('today');show();};update();
+async function importLinkedPortrait() {
+  const key = new URLSearchParams(location.hash.slice(1)).get('portrait');
+  if (!key) return;
+  history.replaceState(history.state, '', location.pathname + location.search);
+  if (key.length > 12000 || !/^[A-Za-z0-9_-]+$/.test(key)) {
+    Yixu.toast('参考照片链接不可用，请在虚拟人设置里选择照片。');
+    return;
+  }
+  const base64 = key.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(key.length/4)*4,'=');
+  const portrait = cleanPortrait('data:image/jpeg;base64,' + base64);
+  const image = new Image();
+  image.src = portrait;
+  try {
+    await image.decode();
+    if (image.naturalWidth < 32 || image.naturalHeight < 40 || image.naturalWidth > 320 || image.naturalHeight > 420) throw Error('Invalid portrait size');
+  } catch {
+    Yixu.toast('参考照片读取失败，请在虚拟人设置里选择照片。');
+    return;
+  }
+  prefs = {...prefs, portrait, created:true};
+  let persisted = false;
+  try {
+    localStorage.setItem('yixu-avatar', JSON.stringify(prefs));
+    persisted = true;
+  } catch {}
+  update();
+  Yixu.navigate('closet');
+  window.TryOnUI?.open();
+  Yixu.toast(persisted ? '已设为当前浏览器的试穿虚拟人' : '已应用这张参考照片，可在本页试穿');
+}
+document.addEventListener('DOMContentLoaded', importLinkedPortrait, {once:true});
 })();
