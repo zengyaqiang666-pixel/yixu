@@ -17,9 +17,15 @@ function mix(hex, target, amount) {
   return '#' + tint.join('');
 }
 
+// Only local canvas JPEGs can be embedded in an exportable preview.
+function cleanPortrait(value) {
+  return typeof value==='string' && value.length<95000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value) ? value : '';
+}
+
 function render(a = {}, p = {}, look = {}, options = {}) {
   a = {...defaults, ...a};
   const g = geometry(a, p);
+  const portrait = cleanPortrait(a.portrait);
   const items = look.items || [];
   const by = key => items.find(item => item.category === key);
   const name = key => String(by(key)?.name || '');
@@ -77,11 +83,11 @@ function render(a = {}, p = {}, look = {}, options = {}) {
     <radialGradient id="${uid}-light" cx=".35" cy=".23" r=".67"><stop stop-color="#fffdf8" stop-opacity=".9"/><stop offset="1" stop-color="#fffdf8" stop-opacity="0"/></radialGradient>
     <radialGradient id="${uid}-floor"><stop stop-color="#494038" stop-opacity=".28"/><stop offset="1" stop-color="#494038" stop-opacity="0"/></radialGradient>`);
   add(`<rect width="320" height="625" fill="url(#${uid}-studio)"/><rect width="320" height="623" fill="url(#${uid}-light)"/><ellipse cx="163" cy="${ground+3}" rx="102" ry="15" fill="url(#${uid}-floor)"/>`);
-  if (a.hair === 'long') {
+  if (!portrait && a.hair === 'long') {
     add(path('M135 79C128 126 142 157 125 203C140 218 179 218 194 198C180 170 199 119 183 68Q155 39 135 79Z', hairTone));
-  } else if (a.hair === 'ponytail') {
+  } else if (!portrait && a.hair === 'ponytail') {
     add(path('M179 66C216 62 216 109 202 140Q197 157 201 176C214 160 227 140 222 108C218 78 199 65 179 66Z', hairTone));
-  } else if (a.hair === 'bun') {
+  } else if (!portrait && a.hair === 'bun') {
     add(path('M145 63C135 48 143 34 155 32C171 29 183 40 178 55L172 65Z', hairTone));
   }
   add(path(`M${hipL+4} 305C${hipL+6} 350 ${ankleL-13} 390 ${ankleL-12} 424C${ankleL-14} 474 ${ankleL-5} 509 ${ankleL-7} ${ankle+8}L${ankleL+8} ${ankle+8}Q${ankleL+9} 503 ${ankleL+13} 440Q153 398 158 313Z
@@ -183,28 +189,33 @@ function render(a = {}, p = {}, look = {}, options = {}) {
   if (by('gloves')) add(path(`M${armL-4} 309l11 3 2 22q-5 11-11 1ZM${armR+4} 309l-12 4-2 20q5 11 12 1Z`,fabric('gloves',colorFor('gloves',palette[2])),'data-accessory="gloves"'));
   if (by('ring')&&!by('gloves')) add(`<ellipse data-accessory="ring" cx="${armR-2}" cy="326" rx="2.7" ry="1.1" fill="none" stroke="${metal}" stroke-width="1.2"/>`);
 
-  add(`<g data-avatar-detail="portrait">
-    <ellipse cx="${160-faceHalf}" cy="100" rx="3.6" ry="7.1" fill="${neckTone}"/><ellipse cx="${160+faceHalf}" cy="100" rx="3.6" ry="7.1" fill="${neckTone}"/>
-    ${path(`M${160-faceHalf} 83C138 58 177 54 ${160+faceHalf} 82L${160+faceHalf-1} 102Q${160+faceHalf-2} 115 ${160+jaw} 123Q160 139 ${160-jaw} 123Q${160-faceHalf} 114 ${160-faceHalf} 99Z`,skinTone)}
-    ${path('M138 104q4 15 13 20 5 5 11 6-13 2-22-13Z','#a96f5e','opacity=".24"')}
-    ${shadow('M143 88q6-4 12 0M164 88q6-4 12 0',.67,1.4)}
-    ${path('M142 96q6-4 13 0-6 3-13 0ZM165 95q6-5 13-1-5 4-13 1Z','#eee1d6','opacity=".92"')}
-    ${shadow('M142 96q6-5 13 0m10-1q6-5 13-1',.68,1)}
-    <ellipse cx="149" cy="95.5" rx="2.1" ry="2.25" fill="#4d3830"/><ellipse cx="171" cy="94.8" rx="2.1" ry="2.25" fill="#4d3830"/>
-    <circle cx="149.6" cy="94.8" r=".52" fill="#fff"/><circle cx="171.5" cy="94.1" r=".52" fill="#fff"/>
-    ${shadow('M159 95q.1 7-2 11 2 2 6 0m-8 1q1-1 2 0',.29,.9)}
-    ${light('M160 97v7',.44,1.2)}
-    ${path('M152 115q3-2 6-2l2 1 2-1q4 0 7 1-5 5-9 5-4 0-8-4Z',lip,`opacity=".82" ${look.makeup?.enabled?'data-makeup="lip"':''}`)}
-    ${shadow('M153 115q6 1 15-1',.41,.65)}
-    ${light('M157 117h5',.34,.7)}
-    </g>`);
-  const hairFront = a.hair==='bob' ? 'M135 76C136 48 177 45 187 76Q195 104 188 145L177 148Q182 126 180 94Q176 74 162 68Q152 81 139 84Q134 109 141 145L129 145Q123 113 135 76Z'
-    : a.hair==='short' ? 'M136 80C131 58 159 46 179 57Q191 68 186 101L180 90Q176 71 165 67Q153 81 139 84L136 102Z'
-    : ['ponytail','bun'].includes(a.hair) ? 'M136 86C132 62 146 49 164 50Q191 53 185 95Q180 78 167 67Q153 82 137 90Z'
-    : 'M134 78C136 50 160 46 178 56C199 71 189 109 191 137Q194 164 185 190L176 182Q185 158 180 129Q183 89 167 66Q152 81 139 86Q134 116 141 143Q144 165 134 183L124 174Q132 158 126 131Q120 102 134 78Z';
-  add(path(hairFront,hairTone));
-  add(light('M138 74q13-21 31-18m-28 23q11-13 19-17m10-5q14 8 16 28',.27,1.2));
-  if (a.hair==='long' || a.hair==='bob') add(light(`M132 90q-6 25 2 ${a.hair==='long'?54:41}m48-${a.hair==='long'?30:25}q6 20 2 ${a.hair==='long'?38:18}`,.17,1.2));
+  if (portrait) {
+    defs.push(`<clipPath id="${uid}-photo-face"><path d="M134 82C132 63 144 48 157 48C173 45 186 55 189 71Q191 80 189 89L189 100Q185 109 180 110Q176 127 161 131Q147 128 141 111Q134 106 134 95Z"/></clipPath>`);
+    add(`<image data-avatar-detail="portrait" data-photo-avatar="true" x="126" y="46" width="68" height="86" href="${portrait}" clip-path="url(#${uid}-photo-face)"/>`);
+  } else {
+    add(`<g data-avatar-detail="portrait">
+      <ellipse cx="${160-faceHalf}" cy="100" rx="3.6" ry="7.1" fill="${neckTone}"/><ellipse cx="${160+faceHalf}" cy="100" rx="3.6" ry="7.1" fill="${neckTone}"/>
+      ${path(`M${160-faceHalf} 83C138 58 177 54 ${160+faceHalf} 82L${160+faceHalf-1} 102Q${160+faceHalf-2} 115 ${160+jaw} 123Q160 139 ${160-jaw} 123Q${160-faceHalf} 114 ${160-faceHalf} 99Z`,skinTone)}
+      ${path('M138 104q4 15 13 20 5 5 11 6-13 2-22-13Z','#a96f5e','opacity=".24"')}
+      ${shadow('M143 88q6-4 12 0M164 88q6-4 12 0',.67,1.4)}
+      ${path('M142 96q6-4 13 0-6 3-13 0ZM165 95q6-5 13-1-5 4-13 1Z','#eee1d6','opacity=".92"')}
+      ${shadow('M142 96q6-5 13 0m10-1q6-5 13-1',.68,1)}
+      <ellipse cx="149" cy="95.5" rx="2.1" ry="2.25" fill="#4d3830"/><ellipse cx="171" cy="94.8" rx="2.1" ry="2.25" fill="#4d3830"/>
+      <circle cx="149.6" cy="94.8" r=".52" fill="#fff"/><circle cx="171.5" cy="94.1" r=".52" fill="#fff"/>
+      ${shadow('M159 95q.1 7-2 11 2 2 6 0m-8 1q1-1 2 0',.29,.9)}
+      ${light('M160 97v7',.44,1.2)}
+      ${path('M152 115q3-2 6-2l2 1 2-1q4 0 7 1-5 5-9 5-4 0-8-4Z',lip,`opacity=".82" ${look.makeup?.enabled?'data-makeup="lip"':''}`)}
+      ${shadow('M153 115q6 1 15-1',.41,.65)}
+      ${light('M157 117h5',.34,.7)}
+      </g>`);
+    const hairFront = a.hair==='bob' ? 'M135 76C136 48 177 45 187 76Q195 104 188 145L177 148Q182 126 180 94Q176 74 162 68Q152 81 139 84Q134 109 141 145L129 145Q123 113 135 76Z'
+      : a.hair==='short' ? 'M136 80C131 58 159 46 179 57Q191 68 186 101L180 90Q176 71 165 67Q153 81 139 84L136 102Z'
+      : ['ponytail','bun'].includes(a.hair) ? 'M136 86C132 62 146 49 164 50Q191 53 185 95Q180 78 167 67Q153 82 137 90Z'
+      : 'M134 78C136 50 160 46 178 56C199 71 189 109 191 137Q194 164 185 190L176 182Q185 158 180 129Q183 89 167 66Q152 81 139 86Q134 116 141 143Q144 165 134 183L124 174Q132 158 126 131Q120 102 134 78Z';
+    add(path(hairFront,hairTone));
+    add(light('M138 74q13-21 31-18m-28 23q11-13 19-17m10-5q14 8 16 28',.27,1.2));
+    if (a.hair==='long' || a.hair==='bob') add(light(`M132 90q-6 25 2 ${a.hair==='long'?54:41}m48-${a.hair==='long'?30:25}q6 20 2 ${a.hair==='long'?38:18}`,.17,1.2));
+  }
   if (by('earring')) add(`<g data-accessory="earring" fill="none" stroke="${metal}" stroke-width="1.5"><ellipse cx="${160-faceHalf}" cy="108" rx="2" ry="3.4"/><ellipse cx="${160+faceHalf}" cy="108" rx="2" ry="3.4"/></g>`);
   if (by('hair')) add(`<path data-accessory="hair" d="M177 73l8 4m-7-1 7 4" stroke="${metal}" stroke-width="1.15" stroke-linecap="round"/>`);
   if (by('hat')) {
@@ -223,15 +234,113 @@ if(typeof document==='undefined')return;
 const stage=document.querySelector('#avatar-stage'),visual=document.querySelector('.look-visual'),photo=document.querySelector('#outfit-photo'),caption=document.querySelector('#look-image-caption');
 let prefs;try{prefs={...defaults,...JSON.parse(localStorage.getItem('yixu-avatar')||'{}')};}catch{prefs={...defaults};}
 let showing=false;
-function update(){const {profile,current}=window.Yixu.context();stage.innerHTML=`<div class="avatar-canvas">${render(prefs,profile,current,{labels:false})}</div><div class="avatar-status">${prefs.created?'已创建个性化插画虚拟人':'示例插画 · 还没有你的虚拟人'}</div><div class="avatar-actions"><button id="avatar-edit">${prefs.created?'调整虚拟人':'创建我的虚拟人'} ↗</button><button id="avatar-export">下载预览 ↓</button></div>`;stage.querySelector('#avatar-edit').onclick=openEditor;stage.querySelector('#avatar-export').onclick=exportImage;if(showing)caption.innerHTML='个性化插画搭配预览<br><small>按文字绘制近似款式，不模拟真实面料与合身</small>';window.dispatchEvent(new CustomEvent('yixu:avatar-updated'));}
+function update(){const {profile,current}=window.Yixu.context();stage.innerHTML=`<div class="avatar-canvas">${render(prefs,profile,current,{labels:false})}</div><div class="avatar-status">${cleanPortrait(prefs.portrait)?'照片参考虚拟人':prefs.created?'已创建个性化插画虚拟人':'示例插画 · 还没有你的虚拟人'}</div><div class="avatar-actions"><button id="avatar-edit">${prefs.created?'调整虚拟人':'创建我的虚拟人'} ↗</button><button id="avatar-export">下载预览 ↓</button></div>`;stage.querySelector('#avatar-edit').onclick=openEditor;stage.querySelector('#avatar-export').onclick=exportImage;if(showing)caption.innerHTML='个性化插画搭配预览<br><small>按文字绘制近似款式，不模拟真实面料与合身</small>';window.dispatchEvent(new CustomEvent('yixu:avatar-updated'));}
 function show(on=true){showing=on;stage.hidden=!on;photo.hidden=on;visual.classList.toggle('show-avatar',on);document.querySelector('#preview-avatar').classList.toggle('selected',on);document.querySelector('#preview-reference').classList.toggle('selected',!on);document.querySelector('#preview-avatar').setAttribute('aria-pressed',on);document.querySelector('#preview-reference').setAttribute('aria-pressed',!on);if(on)update();else caption.innerHTML='风格参考 · AI 生成<br><small>非本人试穿，单品以右侧方案为准</small>';}
 document.querySelector('#preview-avatar').onclick=()=>show();document.querySelector('#preview-reference').onclick=()=>show(false);
-const dialog=document.createElement('dialog');dialog.id='avatar-dialog';dialog.innerHTML=`<form id="avatar-form"><div class="dialog-top"><div><span class="eyebrow">YOUR PERSONAL STYLE FIGURE</span><h2>创建你的专属虚拟人</h2></div><button type="button" id="avatar-close" class="close-button" aria-label="关闭虚拟人设置">×</button></div><p class="dialog-intro">选择接近自己的插画外观；可选围度仅用于示意比例。资料只存在本机，不会随帖子公开。</p><div class="avatar-editor"><div id="avatar-editor-preview"></div><div class="avatar-editor-fields"><div class="two-fields"><label>身高参考（cm）<input type="number" name="height" min="100" max="230" placeholder="使用档案身高"></label><label>身形轮廓<select name="shape"><option value="profile">跟随我的身形档案</option><option value="pear">梨形参考</option><option value="apple">苹果型参考</option><option value="h">H型参考</option><option value="hourglass">沙漏型参考</option><option value="inverted">倒三角参考</option></select></label></div><div class="two-fields"><label>肤色外观<select name="skin"><option value="profile">跟随手动肤色档案</option><option value="fair">浅象牙色</option><option value="light">浅暖肤色</option><option value="medium">自然肤色</option><option value="tan">暖棕肤色</option><option value="deep">深棕肤色</option></select></label><label>脸部轮廓<select name="face"><option value="oval">偏椭圆</option><option value="round">偏圆润</option><option value="angular">偏利落</option></select></label></div><div class="two-fields"><label>发型<select name="hair"><option value="long">长发</option><option value="bob">齐肩短发</option><option value="short">利落短发</option><option value="ponytail">马尾</option><option value="bun">发髻</option></select></label><label>发色<select name="hairColor"><option value="brown">深棕</option><option value="black">自然黑</option><option value="chestnut">栗棕</option><option value="blonde">浅金棕</option><option value="grey">银灰</option></select></label></div><details><summary>可选：用围度微调插画比例</summary><p class="help">可以留空。围度不会用于推算品牌尺码；插画不能还原真实体积、面料或合身。</p><div class="two-fields"><label>肩宽（cm）<input name="shoulder" type="number" min="25" max="65" step="0.5" placeholder="可选"></label><label>胸围（cm）<input name="bust" type="number" min="50" max="180" step="0.5" placeholder="可选"></label><label>腰围（cm）<input name="waist" type="number" min="40" max="180" step="0.5" placeholder="可选"></label><label>臀围（cm）<input name="hip" type="number" min="50" max="200" step="0.5" placeholder="可选"></label></div></details><p class="help">当前为可换装的插画模型，不是照片级本人分身、3D人体扫描或真实试穿。体重不参与图形比例推算。衣橱商品以名称和类别绘制近似款式。</p><div class="avatar-local-note">只保存你确认的外观设置，不分析或上传照片。</div></div></div><div class="dialog-bottom"><button type="button" id="avatar-delete" class="text-button">删除本机虚拟人</button><button class="primary" type="submit">保存虚拟人，预览这套穿搭 ✧</button></div></form>`;document.body.append(dialog);
+const dialog=document.createElement('dialog');dialog.id='avatar-dialog';dialog.innerHTML=`<form id="avatar-form"><div class="dialog-top"><div><span class="eyebrow">YOUR PERSONAL STYLE FIGURE</span><h2>创建你的专属虚拟人</h2></div><button type="button" id="avatar-close" class="close-button" aria-label="关闭虚拟人设置">×</button></div><p class="dialog-intro">选择接近自己的插画外观；可选围度仅用于示意比例。资料只存在本机，不会随帖子公开。</p><div class="avatar-editor"><div id="avatar-editor-preview"></div><div class="avatar-editor-fields"><section id="portrait-controls" class="portrait-controls" aria-label="本机照片参考">
+  <label class="portrait-picker">选择参考照片<input id="portrait-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+  <div class="portrait-summary">
+    <img id="portrait-preview" width="42" height="54" alt="照片裁切预览" hidden>
+    <p id="portrait-status" class="help" role="status"></p>
+  </div>
+  <details id="portrait-adjustments" hidden><summary>调整脸部位置</summary>
+    <label>左右 <input id="portrait-x" type="range" min="0" max="100" step=".05"></label>
+    <label>上下 <input id="portrait-y" type="range" min="0" max="100" step=".05"></label>
+    <label>取景范围 <input id="portrait-size" type="range" min="5" max="100" step=".05"></label>
+  </details>
+  <button id="portrait-remove" type="button" class="text-button" hidden>移除参考照片</button>
+  <p class="help">脸部照片保存在当前浏览器。试穿衣物由衣序绘制。</p>
+</section>
+<div class="two-fields"><label>身高参考（cm）<input type="number" name="height" min="100" max="230" placeholder="使用档案身高"></label><label>身形轮廓<select name="shape"><option value="profile">跟随我的身形档案</option><option value="pear">梨形参考</option><option value="apple">苹果型参考</option><option value="h">H型参考</option><option value="hourglass">沙漏型参考</option><option value="inverted">倒三角参考</option></select></label></div><div class="two-fields"><label>肤色外观<select name="skin"><option value="profile">跟随手动肤色档案</option><option value="fair">浅象牙色</option><option value="light">浅暖肤色</option><option value="medium">自然肤色</option><option value="tan">暖棕肤色</option><option value="deep">深棕肤色</option></select></label><label>脸部轮廓<select name="face"><option value="oval">偏椭圆</option><option value="round">偏圆润</option><option value="angular">偏利落</option></select></label></div><div class="two-fields"><label>发型<select name="hair"><option value="long">长发</option><option value="bob">齐肩短发</option><option value="short">利落短发</option><option value="ponytail">马尾</option><option value="bun">发髻</option></select></label><label>发色<select name="hairColor"><option value="brown">深棕</option><option value="black">自然黑</option><option value="chestnut">栗棕</option><option value="blonde">浅金棕</option><option value="grey">银灰</option></select></label></div><details><summary>可选：用围度微调插画比例</summary><p class="help">可以留空。围度不会用于推算品牌尺码；插画不能还原真实体积、面料或合身。</p><div class="two-fields"><label>肩宽（cm）<input name="shoulder" type="number" min="25" max="65" step="0.5" placeholder="可选"></label><label>胸围（cm）<input name="bust" type="number" min="50" max="180" step="0.5" placeholder="可选"></label><label>腰围（cm）<input name="waist" type="number" min="40" max="180" step="0.5" placeholder="可选"></label><label>臀围（cm）<input name="hip" type="number" min="50" max="200" step="0.5" placeholder="可选"></label></div></details><p class="help">当前为可换装的插画模型，不是照片级本人分身、3D人体扫描或真实试穿。体重不参与图形比例推算。衣橱商品以名称和类别绘制近似款式。</p><div class="avatar-local-note">只保存你确认的外观设置，不分析或上传照片。</div></div></div><div class="dialog-bottom"><button type="button" id="avatar-delete" class="text-button">删除本机虚拟人</button><button class="primary" type="submit">保存虚拟人，预览这套穿搭 ✧</button></div></form>`;document.body.append(dialog);
 
 const form=dialog.querySelector('form');
-function draft(){return {...defaults,...Object.fromEntries(new FormData(form))};}
+const portraitControls = dialog.querySelector('#portrait-controls');
+const portraitFile = portraitControls.querySelector('#portrait-file');
+const portraitStatus = portraitControls.querySelector('#portrait-status');
+const portraitRemove = portraitControls.querySelector('#portrait-remove');
+const portraitPreview = portraitControls.querySelector('#portrait-preview');
+const portraitAdjustments = portraitControls.querySelector('#portrait-adjustments');
+const portraitX = portraitControls.querySelector('#portrait-x');
+const portraitY = portraitControls.querySelector('#portrait-y');
+const portraitSize = portraitControls.querySelector('#portrait-size');
+let portraitSource = null, portraitDraft = '', portraitEpoch = 0;
+function showPortraitStatus(message) {
+  portraitStatus.textContent = message;
+  portraitRemove.hidden = !portraitDraft;
+  portraitPreview.hidden = !portraitDraft;
+  if (portraitDraft) portraitPreview.src = portraitDraft;
+  else portraitPreview.removeAttribute('src');
+  portraitAdjustments.hidden = !portraitSource;
+}
+function resetPortraitEditor() {
+  portraitEpoch++;
+  portraitFile.value = '';
+  portraitSource = null;
+  portraitDraft = cleanPortrait(prefs.portrait);
+  showPortraitStatus(portraitDraft ? '已使用浏览器中保存的照片。' : '可选择正脸照或类似示例的试衣截图。');
+}
+function updatePortraitCrop() {
+  if (!portraitSource) return;
+  const {naturalWidth:w,naturalHeight:h}=portraitSource;
+  const aspect=68/86;
+  const height=Math.min(h,w/aspect,h*Number(portraitSize.value)/100),width=height*aspect;
+  const x=clamp(w*Number(portraitX.value)/100-width/2,0,w-width);
+  const y=clamp(h*Number(portraitY.value)/100-height/2,0,h-height);
+  const canvas=document.createElement('canvas');
+  canvas.width=204;
+  canvas.height=258;
+  canvas.getContext('2d').drawImage(portraitSource,x,y,width,height,0,0,canvas.width,canvas.height);
+  portraitDraft=cleanPortrait(canvas.toDataURL('image/jpeg',.9));
+  showPortraitStatus('已裁出脸部。可调整位置与取景范围，再保存虚拟人。');
+  liveEditor();
+}
+portraitFile.addEventListener('change',async()=>{
+  const file=portraitFile.files?.[0];
+  if (!file) return;
+  const token=++portraitEpoch;
+  if (file.size>12*1024*1024 || !['image/jpeg','image/png','image/webp'].includes(file.type)) {
+    showPortraitStatus('请选择 12 MB 以内的 JPG、PNG 或 WebP 照片。');
+    return;
+  }
+  const sourceURL=URL.createObjectURL(file);
+  try {
+    const image=new Image();
+    image.src=sourceURL;
+    await image.decode();
+    if (token!==portraitEpoch || !dialog.open) return;
+    portraitSource=image;
+    const screenshot=image.naturalHeight/image.naturalWidth>1.85;
+    portraitX.value='50';
+    portraitY.value=screenshot?'15.35':'45';
+    portraitSize.value=screenshot?'11.3':'63';
+    updatePortraitCrop();
+  } catch {
+    if (token===portraitEpoch) showPortraitStatus('无法读取这张照片，请重新选择。');
+  } finally {
+    URL.revokeObjectURL(sourceURL);
+  }
+});
+for (const input of [portraitX,portraitY,portraitSize]) input.addEventListener('input',event=>{
+  event.stopPropagation();
+  updatePortraitCrop();
+});
+portraitRemove.onclick=()=>{
+  portraitEpoch++;
+  portraitDraft='';
+  portraitSource=null;
+  portraitFile.value='';
+  showPortraitStatus('已移除参考照片。保存后使用手动外观。');
+  liveEditor();
+};
+dialog.addEventListener('close',()=>{
+  portraitEpoch++;
+  portraitSource=null;
+  portraitDraft='';
+});
+
+function draft(){return {...defaults,...Object.fromEntries(new FormData(form)),portrait:portraitDraft};}
 function liveEditor(){const {profile,current}=window.Yixu.context();dialog.querySelector('#avatar-editor-preview').innerHTML=render(draft(),profile,current,{id:'editor',labels:false});}
-function openEditor(){form.reset();for(const[k,v]of Object.entries(prefs)){const field=form.elements.namedItem(k);if(field)field.value=v;}liveEditor();dialog.showModal();}
+function openEditor(){form.reset();resetPortraitEditor();for(const[k,v]of Object.entries(prefs)){const field=form.elements.namedItem(k);if(field)field.value=v;}liveEditor();dialog.showModal();}
 form.addEventListener('input',liveEditor);form.addEventListener('change',liveEditor);dialog.querySelector('#avatar-close').onclick=()=>dialog.close();form.onsubmit=e=>{e.preventDefault();prefs={...draft(),created:true};try{localStorage.setItem('yixu-avatar',JSON.stringify(prefs));window.Yixu.toast('虚拟人已保存在本机，搭配预览已更新');}catch{window.Yixu.toast('暂时无法保存，本次页面可预览');}dialog.close();show();};
 dialog.querySelector('#avatar-delete').onclick=()=>{if(!confirm('删除这台浏览器中的虚拟人外观设置？'))return;try{localStorage.removeItem('yixu-avatar');}catch{}prefs={...defaults};dialog.close();update();window.Yixu.toast('已删除本机虚拟人设置');};
 async function exportImage(look){const {profile,current}=window.Yixu.context(),svg=render(prefs,profile,look?.items?look:current,{id:'export'}),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));try{const img=new Image();img.src=url;await img.decode();const canvas=document.createElement('canvas');canvas.width=640;canvas.height=1250;canvas.getContext('2d').drawImage(img,0,0,640,1250);const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));if(!blob)throw Error();const link=URL.createObjectURL(blob),a=document.createElement('a');a.href=link;a.download='衣序-我的搭配插画预览.png';a.click();setTimeout(()=>URL.revokeObjectURL(link),1000);}catch{window.Yixu.toast('暂时无法导出图片，请稍后重试');}finally{URL.revokeObjectURL(url);}}

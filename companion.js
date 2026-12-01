@@ -7,7 +7,7 @@ const launcher=document.querySelector('#fairy-launcher'),panel=document.querySel
 let daily=null;let position={x:0,y:0},drag=null,lastDrag=-Infinity,panelOpen=false;
 const $=s=>document.querySelector(s);
 const constrain=(n,lo,hi)=>Math.max(lo,Math.min(Math.max(lo,hi),n));
-function available(){return {w:innerWidth,h:innerHeight};}
+function available(){const bar=document.querySelector('.bottom-nav');return {w:innerWidth,h:innerHeight-(bar?.offsetHeight||0)};}
 function save(key,value){try{localStorage.setItem('yixu-'+key,JSON.stringify(value));}catch{}}
 function read(key){try{return JSON.parse(localStorage.getItem('yixu-'+key));}catch{return null;}}
 function apply(x,y,persist=false){const {w,h}=available();position={x:constrain(x,8,w-launcher.offsetWidth-8),y:constrain(y,8,h-launcher.offsetHeight-8)};launcher.style.left=position.x+'px';launcher.style.top=position.y+'px';if(persist)save('fairy-position',{x:position.x/Math.max(1,w-launcher.offsetWidth),y:position.y/Math.max(1,h-launcher.offsetHeight)});placePanel();positionDaily();}

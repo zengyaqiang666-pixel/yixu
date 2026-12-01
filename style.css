@@ -43,3 +43,24 @@ textarea{font:inherit;width:100%;resize:vertical;border:1px solid var(--line);bo
 
 /* Companion pose and bounded jump; launcher position stays draggable. */
 .fairy-launcher .fairy-sitting-sprite{display:none;position:absolute;inset:0;animation:none!important}.fairy-action-sit>img:first-child{visibility:hidden}.fairy-action-sit .fairy-sitting-sprite{display:block}.fairy-action-jump>img:first-child{transform-origin:50% 90%;animation:fairy-jump .8s ease-in-out 3!important}@keyframes fairy-jump{0%,100%{transform:translateY(0) scale(1)}15%{transform:translateY(2px) scale(1.04,.92)}45%{transform:translateY(-14px) scale(.98,1.03)}75%{transform:translateY(1px) scale(1.04,.96)}}.fairy-action-controls{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:10px;color:#887297}.fairy-action-controls select{flex:1;min-width:0;font-size:10px;padding:6px}.fairy-action-controls button{font-size:10px;padding:6px 10px;border:1px solid #e4d8ec;border-radius:7px;background:#f5eef9;color:#886c9b}@media(prefers-reduced-motion:reduce){.fairy-action-jump>img:first-child{animation:none!important}}
+
+/* Keep the category navigation in reach while content scrolls. */
+:root{--bottom-nav-height:60px;--bottom-nav-space:calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px))}
+body{padding-bottom:var(--bottom-nav-space)}
+html{scroll-padding-bottom:var(--bottom-nav-space)}
+.bottom-nav{position:fixed;z-index:40;inset:auto 0 0;display:flex;justify-content:center;align-items:stretch;min-height:var(--bottom-nav-height);padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left));background:#fff;border-top:1px solid var(--line);box-shadow:0 -5px 20px #302b3809}
+.bottom-nav .nav{flex:1 1 0;max-width:155px;min-width:0;height:var(--bottom-nav-height);padding:0 4px;white-space:nowrap;font-size:clamp(11px,2.9vw,13px);color:#73697c}
+.bottom-nav .nav.active{color:var(--purple-dark);background:#f7f3fa}
+.bottom-nav .nav.active::after{top:0;bottom:auto}
+.bottom-nav .nav:focus-visible{outline-offset:-4px}
+.bottom-nav #save-count{font-size:9px;vertical-align:top}
+#toast{bottom:calc(var(--bottom-nav-space) + 12px)}
+@media(max-width:600px){.header{padding-bottom:14px}}
+
+.portrait-controls{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);margin-bottom:12px}
+.portrait-picker{display:grid;gap:6px;color:var(--purple-dark);font-weight:600}
+.portrait-picker input[type=file]{font-weight:400}
+.portrait-summary{display:flex;align-items:center;gap:8px;margin-top:8px}
+.portrait-summary img{object-fit:cover;border-radius:5px}
+#portrait-adjustments summary{cursor:pointer;margin-bottom:6px}
+#portrait-adjustments label{display:grid;grid-template-columns:4em 1fr;align-items:center;gap:6px}
