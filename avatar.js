@@ -178,19 +178,19 @@ if(typeof document==='undefined')return;
 const stage=document.querySelector('#avatar-stage'),visual=document.querySelector('.look-visual'),photo=document.querySelector('#outfit-photo'),caption=document.querySelector('#look-image-caption');
 let prefs;try{prefs={...defaults,...JSON.parse(localStorage.getItem('yixu-avatar')||'{}')};}catch{prefs={...defaults};}
 let showing=false;
-let homeOutfit=false;
+let homeOutfit=!!prefs.created;
 function update(){
-  const {profile,current}=window.Yixu.context();
-  const showStudio=!prefs.created&&!homeOutfit;
-  const preview=showStudio
-    ? `<img class="avatar-stage-studio" src="${studioImage}" alt="默认全身模特，白色短袖、蓝色牛仔短裤">`
-    : render(prefs,profile,current);
-  const status=showStudio ? '默认全身模特' : prefs.created ? '我的搭配预览' : '推荐搭配示意';
+  const {current}=window.Yixu.context();
+  const outfit=homeOutfit ? OutfitPhotos.forLook(current) : null;
+  const preview=outfit
+    ? `<img class="avatar-stage-studio outfit-worn-photo" src="${outfit.src}" alt="模特上身图：${outfit.items}" decoding="async">`
+    : `<img class="avatar-stage-studio" src="${studioImage}" alt="默认全身模特，白色短袖、蓝色牛仔短裤">`;
+  const status=outfit ? (outfit.exact ? '本套上身图 · AI生成' : '相近上身参考 · AI生成') : '默认全身模特';
   stage.innerHTML=`<div class="avatar-canvas">${preview}</div>
     <div class="avatar-status">${status}</div>
     <div class="avatar-actions">
       <button id="avatar-edit">${prefs.created?'调整虚拟人':'创建我的虚拟人'}</button>
-      ${!prefs.created?`<button id="avatar-outfit-mode">${showStudio?'查看本套搭配':'看默认模特'}</button>`:''}
+      <button id="avatar-outfit-mode">${outfit?'看默认模特':'查看本套搭配'}</button>
 
       <button id="avatar-export">下载预览 ↓</button>
     </div>`;
@@ -199,15 +199,26 @@ function update(){
   const outfitMode=stage.querySelector('#avatar-outfit-mode');
   if(outfitMode)outfitMode.onclick=()=>{homeOutfit=!homeOutfit;update();stage.querySelector('#avatar-outfit-mode')?.focus();};
   stage.querySelector('#avatar-export').onclick=async()=>{
-    if(!showStudio){await exportImage();return;}
-    if(!await exportStudioPicture())window.Yixu.toast('暂时无法导出图片，请稍后重试');
+    const saved=outfit
+      ? await downloadPicture(outfit.src,'衣序-穿搭上身图.png')
+      : await exportStudioPicture();
+    if(!saved)window.Yixu.toast('暂时无法导出图片，请稍后重试');
   };
-  if(showing)caption.innerHTML=showStudio
-    ?'默认全身模特<br><small>白短袖与牛仔短裤。点「查看本套搭配」预览右侧推荐。</small>'
-    :'模特搭配预览<br><small>按衣物类别和配色模拟上身，供搭配参考。</small>';
+  visual.classList.toggle('show-worn-photo',showing&&!!outfit);
+  if(showing){
+    caption.replaceChildren();
+    const detail=document.createElement('small');
+    if(outfit){
+      detail.textContent='图中单品：'+outfit.items+'。';
+      caption.append(detail);
+    }else{
+      detail.textContent='白短袖与牛仔短裤。点「查看本套搭配」看模特上身图。';
+      caption.append(detail);
+    }
+  }
   window.dispatchEvent(new Event('yixu:avatar-updated'));
 }
-function show(on=true){showing=on;stage.hidden=!on;photo.hidden=on;visual.classList.toggle('show-avatar',on);document.querySelector('#preview-avatar').classList.toggle('selected',on);document.querySelector('#preview-reference').classList.toggle('selected',!on);document.querySelector('#preview-avatar').setAttribute('aria-pressed',on);document.querySelector('#preview-reference').setAttribute('aria-pressed',!on);if(on)update();else caption.innerHTML='风格参考 · AI 生成<br><small>非本人试穿，单品以右侧方案为准</small>';}
+function show(on=true){showing=on;stage.hidden=!on;photo.hidden=on;visual.classList.toggle('show-avatar',on);if(!on)visual.classList.remove('show-worn-photo');document.querySelector('#preview-avatar').classList.toggle('selected',on);document.querySelector('#preview-reference').classList.toggle('selected',!on);document.querySelector('#preview-avatar').setAttribute('aria-pressed',on);document.querySelector('#preview-reference').setAttribute('aria-pressed',!on);if(on)update();else caption.innerHTML='风格参考 · AI 生成<br><small>非本人试穿，单品以右侧方案为准</small>';}
 document.querySelector('#preview-avatar').onclick=()=>show();document.querySelector('#preview-reference').onclick=()=>show(false);
 const dialog=document.createElement('dialog');dialog.id='avatar-dialog';dialog.innerHTML=`<form id="avatar-form"><div class="dialog-top"><div><span class="eyebrow">YOUR PERSONAL STYLE FIGURE</span><h2>创建你的专属虚拟人</h2></div><button type="button" id="avatar-close" class="close-button" aria-label="关闭虚拟人设置">×</button></div><p class="dialog-intro">先看默认全身模特，或调整下方设置创建自己的虚拟人。外观设置保存在当前浏览器。</p><div class="avatar-editor"><div id="avatar-editor-preview"><div id="avatar-editor-image"></div><div class="avatar-editor-preview-actions"><small id="avatar-preview-caption"></small><button id="avatar-preview-toggle" type="button" class="text-button">调整我的外观</button></div></div><div class="avatar-editor-fields"><section id="portrait-controls" class="portrait-controls" aria-label="本机照片参考">
   <label class="portrait-picker">选择参考照片<input id="portrait-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -373,6 +384,7 @@ form.onsubmit=event=>{
     return;
   }
   prefs={...draft(),created:true};
+  homeOutfit=true;
   try{
     localStorage.setItem('yixu-avatar',JSON.stringify(prefs));
     window.Yixu.toast('虚拟人已保存在本机，搭配预览已更新');

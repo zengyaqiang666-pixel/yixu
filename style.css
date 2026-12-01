@@ -102,3 +102,10 @@ html{scroll-padding-bottom:var(--bottom-nav-space)}
 @media(max-width:600px){.avatar-editor-studio{height:360px;object-position:center}}
 
 .avatar-canvas>.avatar-stage-studio{display:block;max-width:100%;width:auto;height:100%;object-fit:contain}
+
+.look-visual.show-worn-photo .avatar-canvas{inset:62px 0 87px}
+.look-visual.show-worn-photo .avatar-status{top:51px}
+.look-visual.show-worn-photo .avatar-actions{bottom:56px}
+.look-visual.show-worn-photo .image-caption{padding:9px 14px;min-height:48px}
+.look-visual.show-worn-photo .image-caption small{font-size:10px;color:#685c72;line-height:1.35}
+@media(max-width:600px){.look-visual.show-worn-photo .avatar-actions{bottom:58px}.look-visual.show-worn-photo .avatar-canvas{bottom:117px}}
