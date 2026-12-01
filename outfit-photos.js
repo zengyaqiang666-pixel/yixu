@@ -16,7 +16,8 @@ globalThis.OutfitPhotos=(()=>{
   function forLook(look){
     const names=Object.fromEntries(look.items.map(item=>[item.category,item.name]));
     const type=/裙/.test(names.bottom||'')?'skirt':'pants';
-    const wantedBand=bands.indexOf(look.band);
+    // Both warm-weather bands call for short sleeves. Outer layers may be carried separately.
+    const wantedBand=bands.indexOf(look.band==='warm'?'hot':look.band);
     const score=photo=>{
       const distance=Math.abs(bands.indexOf(photo.band)-wantedBand);
       return (photo.type===type?10:0)-distance*8
