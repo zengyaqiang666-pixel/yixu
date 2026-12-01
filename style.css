@@ -53,7 +53,6 @@ html{scroll-padding-bottom:var(--bottom-nav-space)}
 .bottom-nav .nav.active{color:var(--purple-dark);background:#f7f3fa}
 .bottom-nav .nav.active::after{top:0;bottom:auto}
 .bottom-nav .nav:focus-visible{outline-offset:-4px}
-.bottom-nav #save-count{font-size:9px;vertical-align:top}
 #toast{bottom:calc(var(--bottom-nav-space) + 12px)}
 @media(max-width:600px){.header{padding-bottom:14px}}
 
@@ -65,11 +64,11 @@ html{scroll-padding-bottom:var(--bottom-nav-space)}
 #portrait-adjustments summary{cursor:pointer;margin-bottom:6px}
 #portrait-adjustments label{display:grid;grid-template-columns:4em 1fr;align-items:center;gap:6px}
 
-/* Line icons sit next to the existing text labels. */
-.bottom-nav .nav{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding-inline:2px}
-.bottom-nav .nav-mark{position:relative;display:inline-block;flex:0 0 13px;width:13px;height:13px;color:inherit}
+/* Place each icon above its navigation label. */
+.bottom-nav .nav{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding-inline:2px}
+.bottom-nav .nav-mark{position:relative;display:inline-block;flex:0 0 18px;width:18px;height:18px;color:inherit}
 .nav-mark-sun,.nav-mark-sun::after{background:linear-gradient(currentColor,currentColor) center top/1px 2px no-repeat,linear-gradient(currentColor,currentColor) center bottom/1px 2px no-repeat,linear-gradient(currentColor,currentColor) left center/2px 1px no-repeat,linear-gradient(currentColor,currentColor) right center/2px 1px no-repeat}
-.nav-mark-sun::before{content:"";position:absolute;inset:3px;border:1.2px solid currentColor;border-radius:50%}
+.nav-mark-sun::before{content:"";position:absolute;inset:4px;border:1.2px solid currentColor;border-radius:50%}
 .nav-mark-sun::after{content:"";position:absolute;inset:0;transform:rotate(45deg)}
 .nav-mark-wardrobe{border:1.2px solid currentColor;border-radius:2px;background:linear-gradient(currentColor,currentColor) center/1px 100% no-repeat,radial-gradient(circle,currentColor 55%,transparent 60%) 24% center/2px 2px no-repeat,radial-gradient(circle,currentColor 55%,transparent 60%) 76% center/2px 2px no-repeat}
 .nav-mark-sparkle::before,.nav-mark-sparkle::after{content:"";position:absolute;background:currentColor;clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%)}
@@ -78,7 +77,11 @@ html{scroll-padding-bottom:var(--bottom-nav-space)}
 .nav-mark-chat::before{content:"";position:absolute;inset:1px 0 3px;border:1.2px solid currentColor;border-radius:4px;background:radial-gradient(circle,currentColor 55%,transparent 60%) 32% center/2px 2px no-repeat,radial-gradient(circle,currentColor 55%,transparent 60%) 68% center/2px 2px no-repeat}
 .nav-mark-chat::after{content:"";position:absolute;left:3px;bottom:1px;width:4px;height:4px;background:#fff;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:rotate(45deg)}
 .bottom-nav .nav.active .nav-mark-chat::after{background:#f7f3fa}
-.nav-mark-heart::before{content:"♡";position:absolute;inset:0;font:17px/13px Arial,sans-serif}
-.bottom-nav #save-count{position:absolute;top:7px;left:calc(50% + 14px);min-width:14px;padding:0 3px;border-radius:10px;background:var(--lavender);color:var(--purple-dark);font:9px/14px var(--sans)}
-.bottom-nav #save-count[data-empty="true"]{display:none}
-@media(max-width:360px){.bottom-nav .nav{gap:3px;font-size:10px}.bottom-nav .nav-mark{transform:scale(.9)}}
+
+
+.wardrobe-tabs{display:flex;gap:8px;margin:0 0 18px}
+.wardrobe-tabs button{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:#6d6474;font-size:13px}
+.wardrobe-tabs button[aria-current="page"]{background:var(--lavender);border-color:var(--lavender);color:var(--purple-dark);font-weight:600}
+.wardrobe-tabs #save-count{min-width:17px;padding:0 4px;border-radius:12px;background:var(--paper);color:var(--purple-dark);text-align:center;font:10px/16px var(--sans)}
+.wardrobe-tabs #save-count[data-empty="true"]{display:none}
+.closet-heading-actions{margin-bottom:14px}

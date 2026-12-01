@@ -14,8 +14,28 @@ $('#style-options').innerHTML=E.styles.map(s=>`<button data-style="${s.id}" aria
 $('#profile-style').innerHTML=E.styles.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
 $('#style-cards').innerHTML=E.styles.map((s,i)=>`<button class="style-card" data-style="${s.id}"><span class="style-card-image" data-atlas="${i}" role="img" aria-label="${s.name} AI 生成风格示意图"></span><span class="style-card-content"><strong>${s.name} ↗</strong><small>${s.en}</small><span class="style-caption">${s.caption}</span></span></button>`).join('');
 $$('[data-atlas]').forEach(el=>{resizeAtlas(el);ro.observe(el);});ro.observe($('#outfit-photo'));
-function showView(name){$$('.view').forEach(x=>x.hidden=x.id!=='view-'+name);$$('.nav').forEach(x=>x.classList.toggle('active',x.dataset.view===name));if(name==='closet')renderCloset();if(name==='saved')renderSaved();if(name==='inspiration')renderLinks();window.dispatchEvent(new CustomEvent('yixu:view',{detail:name}));}
-$$('[data-view]').forEach(b=>b.onclick=()=>showView(b.dataset.view));
+function showView(name){
+  const mainView=name==='saved'?'closet':name;
+  $$('.view').forEach(view=>{view.hidden=view.id!=='view-'+mainView;});
+  $$('.bottom-nav .nav').forEach(button=>{
+    const active=button.dataset.view===mainView;
+    button.classList.toggle('active',active);
+    if(active)button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
+  $('#closet-items-panel').hidden=name==='saved';
+  $('#view-saved').hidden=name!=='saved';
+  $$('.wardrobe-tabs button').forEach(button=>{
+    if(button.dataset.wardrobeView===name)button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
+  if(name==='closet')renderCloset();
+  if(name==='saved')renderSaved();
+  if(name==='inspiration')renderLinks();
+  window.dispatchEvent(new CustomEvent('yixu:view',{detail:name}));
+}
+$$('[data-view]').forEach(button=>button.onclick=()=>{showView(button.dataset.view);if(button.closest('.bottom-nav'))window.scrollTo(0,0);});
+$$('[data-wardrobe-view]').forEach(button=>button.onclick=()=>showView(button.dataset.wardrobeView));
 function updateProfile(){const name=profile.nickname||'我的风格档案';$('#profile-name').textContent=name;$('.avatar').textContent=profile.nickname?profile.nickname[0]:'我';$('#profile-summary').textContent=[profile.age?profile.age+'岁':'',profile.height?profile.height+'cm':'',({warm:'暖调',cool:'冷调',neutral:'中性调'})[profile.undertone],E.styles.find(x=>x.id===profile.style)?.name].filter(Boolean).join(' · ');}
 function generate(){$$('[data-season]').forEach(b=>{const selected=b.dataset.season===config.season;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',selected);});$('#edition').value=config.edition||'daily';current=E.recommend(profile,config,closet,variant);$('#look-kicker').textContent=current.en;$('#look-title').textContent=current.title;$('#look-description').textContent=current.description;$('#look-tags').innerHTML=current.tags.map(t=>`<span>${esc(t)}</span>`).join('');$('#outfit-items').innerHTML=current.items.filter(x=>['top','bottom','outer','shoes','bag'].includes(x.category)).map(x=>`<div class="item"><span class="item-icon">${icon(x.category)}</span><div><span class="item-label">${x.label}${x.owned?'<span class="owned">来自衣橱</span>':''}</span><div class="item-name">${esc(x.name)}</div></div></div>`).join('');$('#palette').innerHTML=current.palette.map(x=>`<span class="swatch"><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');$('#palette-name').textContent=current.ownedCount?'自有单品颜色优先':'主色 · 辅助色 · 点缀色';$('#stylist-note').textContent=current.note;$('#reason-panel').innerHTML=current.reasons.map(([t,s])=>`<p><strong>${t}：</strong>${esc(s)}</p>`).join('');$('#photo-style').textContent=current.styleName;$('#outfit-photo').setAttribute('aria-label',current.styleName+' AI 生成风格参考，非本人试穿');atlas($('#outfit-photo'),E.styles.findIndex(x=>x.id===current.style));$$('#style-options button').forEach(b=>{const active=b.dataset.style===config.style;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',active);});renderAccessories();renderMakeup();$('#holiday-note').textContent=current.holiday.label+' · '+current.holiday.name;updateFavorite();window.dispatchEvent(new CustomEvent('yixu:look'));}
 function renderMakeup(){const m=current.makeup;$('#makeup-preference').value=profile.makeupPreference||'natural';$('#makeup-title').textContent=m?.title||'可选妆容';$('#makeup-summary').textContent=m?.summary||'';$('#makeup-steps').innerHTML=(m?.steps||[]).map(([name,copy])=>`<article><strong>${esc(name)}</strong><p>${esc(copy)}</p></article>`).join('');}

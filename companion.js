@@ -36,7 +36,7 @@ if(/衣友|社区|评论|互动/.test(text)){window.Yixu.navigate('community');r
 if(/衣橱/.test(text)){window.Yixu.navigate('closet');return `已打开我的衣橱。你目前有 ${closetCount} 件单品，可填写适用温度后优先参与搭配。`;}
 if(/博主|灵感/.test(text)){window.Yixu.navigate('inspiration');return '已打开灵感手册：上方是真人博主穿搭；下方可上传你有权使用的图片，填写博主原始链接并保存。';}
 if(/档案|资料|年龄/.test(text))return '点击上方「我的档案」，第一步可以填写年龄、身高、体重；第二步设置风格与常用穿搭方向。也可按 Alt + P 打开。';
-if(/收藏/.test(text)){window.Yixu.navigate('saved');return '已打开收藏搭配。今日穿搭里的爱心用于收藏，收藏页可以下载搭配清单。';}
+if(/收藏/.test(text)){window.Yixu.navigate('saved');return '已打开「我的衣橱 → 收藏搭配」。今日穿搭里的爱心用于收藏，这里可以下载搭配清单。';}
 return 'Alt + 1 今日穿搭；Alt + 2 我的衣橱；Alt + 3 博主灵感；Alt + 4 收藏；Alt + P 档案；F1 或 ? 展开精灵；Esc 关闭。输入文字时不会触发这些页面快捷键。';}
 if(/身形|身材|梨形|苹果|H型|h型|倒三角|沙漏/.test(text))return (current.reasons.find(x=>x[0]==='身形与版型')?.[1]||'可以在档案第一步选择身形参考。')+' 在档案里可以选择梨形、苹果型、H型、沙漏型、倒三角或不确定，也可以选择不按身形调整。';
 if(/年龄|几岁|岁数|年纪/.test(text))return (current.reasons.find(x=>x[0]==='年龄与生活场景')?.[1]||'年龄可以留空。')+' 年龄可以辅助生活阶段的建议，但网红感、日常款、简约款都能选择。档案中也可以关闭年龄参考。';
