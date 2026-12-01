@@ -92,10 +92,10 @@ html{scroll-padding-bottom:var(--bottom-nav-space)}
 .fairy-points-action{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-height:34px;padding:0 10px;border-radius:8px;background:var(--paper);border:1px solid var(--line);color:var(--purple-dark);font-size:11px;text-decoration:none}
 
 .tryon-avatar{background:#f1eeea}
-.tryon-starter-photo{display:block;width:100%;height:100%;min-height:0;max-height:570px;aspect-ratio:320/625;object-fit:cover;object-position:center}
+.tryon-starter-photo{display:block;width:100%;height:100%;min-height:0;max-height:570px;aspect-ratio:1/2;object-fit:contain;object-position:center}
 
 #avatar-editor-preview{background:#f1eeea}
-.avatar-editor-studio{display:block;width:100%;max-height:530px;object-fit:contain;aspect-ratio:320/625}
+.avatar-editor-studio{display:block;width:100%;max-height:530px;object-fit:contain;aspect-ratio:1/2}
 .avatar-editor-preview-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;padding:8px 10px;background:var(--paper)}
 .avatar-editor-preview-actions small{color:#6d6474;font-size:10px}
 .avatar-editor-preview-actions button{min-height:28px;font-size:11px}
